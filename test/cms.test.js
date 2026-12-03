@@ -1,28 +1,27 @@
-import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { parse } from 'yaml'
+import { describe, expect, it } from 'vitest'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
+import { frontmatter, listFiles, parseYaml } from '@nera-static/test-utils'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const pagesDir = path.join(root, 'pages')
-const source = fs.readFileSync(path.join(root, 'config', 'cms.yaml'), 'utf-8')
-const cms = parse(source)
+const ROOT = path.resolve(import.meta.dirname, '..')
+const pagesDir = path.join(ROOT, 'pages')
+const source = fs.readFileSync(path.join(ROOT, 'config', 'cms.yaml'), 'utf-8')
+const cms = parseYaml(source)
 
 // The six cases of nera-pro's FieldType enum (app/Enums/FieldType.php).
 const FIELD_TYPES = ['string', 'boolean', 'date', 'number', 'list', 'list_of_objects']
 
 // Where a layout key resolves: the starter's own views win over the theme's.
 const VIEW_ROOTS = [
-    path.join(root, 'theme', 'views'),
-    path.join(root, 'node_modules', '@nera-static', 'theme-blog', 'views'),
+    path.join(ROOT, 'theme', 'views'),
+    path.join(ROOT, 'node_modules', '@nera-static', 'theme-blog', 'views'),
 ]
 
 // A folder key is `folder:` plus the repo-relative directory, as nera-pro's
 // groupKeyOf writes it (`folder:pages/posts`).
 const FOLDER_PREFIX = 'folder:'
-const folderOfKey = (key) => path.join(root, key.slice(FOLDER_PREFIX.length))
+const folderOfKey = (key) => path.join(ROOT, key.slice(FOLDER_PREFIX.length))
 
 // The keys format v1 gives a field; anything else is a typo or a flow-mapping
 // value cut at an unquoted comma (`help: a, b` makes `b` a key).
@@ -30,21 +29,10 @@ const FIELD_KEYS = ['label', 'help', 'type', 'entries']
 
 const isDirectory = (dir) => fs.existsSync(dir) && fs.statSync(dir).isDirectory()
 
-function markdownFiles(dir) {
-    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const file = path.join(dir, entry.name)
-        if (entry.isDirectory()) return markdownFiles(file)
-        return entry.name.endsWith('.md') ? [file] : []
-    })
-}
+// Every Markdown page below `dir`, as absolute paths.
+const markdownFiles = (dir) => listFiles(dir, ['.md']).map((file) => path.join(dir, file))
 
-// A sample page's frontmatter, parsed as Nera Pro reads it ({} without one).
-function frontmatterOf(file) {
-    const match = fs.readFileSync(file, 'utf-8').match(/^---\r?\n([\s\S]*?)\r?\n---/)
-    return match ? parse(match[1]) : {}
-}
-
-const layoutOf = (file) => frontmatterOf(file).layout
+const layoutOf = (file) => frontmatter(file).layout
 
 const pageTypes = Object.entries(cms.page_types)
 const fieldsOf = ([, pageType]) => Object.entries(pageType.fields)
@@ -153,7 +141,7 @@ describe('config/cms.yaml', () => {
 
     it('matches facts and series_part to the sample post that writes them', () => {
         const file = path.join(pagesDir, 'posts', 'series-and-facts.md')
-        const front = frontmatterOf(file)
+        const front = frontmatter(file)
         const entries = Object.keys(cms.page_types['pages/post.pug'].fields.facts.entries).sort()
         expect(front.facts.length).toBeGreaterThan(0)
         for (const fact of front.facts) expect(Object.keys(fact).sort()).toEqual(entries)
@@ -163,6 +151,6 @@ describe('config/cms.yaml', () => {
     it('finds is_post: true in every sample post, the key structured data reads', () => {
         const posts = markdownFiles(path.join(pagesDir, 'posts'))
         expect(posts.length).toBeGreaterThan(0)
-        for (const file of posts) expect(frontmatterOf(file).is_post, file).toBe(true)
+        for (const file of posts) expect(frontmatter(file).is_post, file).toBe(true)
     })
 })

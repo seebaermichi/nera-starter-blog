@@ -1,11 +1,10 @@
-import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
 import { satisfiesFloor } from '@nera-static/plugin-utils/guard'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8'))
+const ROOT = path.resolve(import.meta.dirname, '..')
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
 // What `nera new --starter` copies into a site (nera-cli/src/starter.js).
 const STARTER_ENTRIES = ['pages', 'config', 'theme', 'assets', 'plugins', '.neraignore']
@@ -83,13 +82,13 @@ describe('package.json starter contract', () => {
     })
 
     it('ships exactly the starter folders that exist, plus the changelog', () => {
-        const existing = STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(root, e)))
+        const existing = STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(ROOT, e)))
         const shipped = pkg.files.filter((entry) => !entry.startsWith('!'))
         expect([...shipped].sort()).toEqual([...existing, 'CHANGELOG.md'].sort())
     })
 
     it('ends the README with First steps, the section nera new prints', () => {
-        const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf-8')
+        const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8')
         expect(readme.match(/^## .+$/gm).at(-1)).toBe('## First steps')
     })
 
@@ -99,12 +98,12 @@ describe('package.json starter contract', () => {
     })
 
     it('uses the blog theme and ships none of the scaffold-default views', () => {
-        const app = fs.readFileSync(path.join(root, 'config', 'app.yaml'), 'utf-8')
+        const app = fs.readFileSync(path.join(ROOT, 'config', 'app.yaml'), 'utf-8')
         // The CLI's test for a themed starter (nera-cli/src/scaffold.js).
         expect(app).toMatch(/^theme:[ \t]*[^\s#]/m)
         expect(app).toMatch(/^theme: blog$/m)
         for (const file of ['theme/views/layouts/layout.pug', 'theme/views/pages/default.pug']) {
-            expect(fs.existsSync(path.join(root, file)), file).toBe(false)
+            expect(fs.existsSync(path.join(ROOT, file)), file).toBe(false)
         }
     })
 })

@@ -53,21 +53,23 @@ describe('package.json starter contract', () => {
         expect(pkg.optionalDependencies).toBeUndefined()
     })
 
-    it('uses theme-blog 2.1 or later and the plugin floors its peer ranges require', () => {
-        // theme-blog 2.0.0 ("Plain", the shared blog contract) peers on
-        // plugin-tags ^3.4.1 and plugin-images ^1.0.3; 2.1.0 (the search
-        // styling) on plugin-search ^2.4.0. A caret range stays in the
-        // major of its floor.
-        const atLeast = (name, floor) => {
-            const version = pkg.dependencies[`@nera-static/${name}`].slice(1)
+    it('uses theme-blog 3 and plugins that satisfy its peer ranges', () => {
+        // A caret range stays in the major of its floor.
+        const satisfies = (range, floor) => {
+            const version = range.slice(1)
             return version.split('.')[0] === floor.split('.')[0] && satisfiesFloor(version, floor)
         }
-        expect(atLeast('theme-blog', '2.1.0')).toBe(true)
-        expect(atLeast('plugin-tags', '3.4.1')).toBe(true)
-        expect(atLeast('plugin-images', '1.0.3')).toBe(true)
-        expect(atLeast('plugin-search', '2.4.0')).toBe(true)
+        expect(satisfies(pkg.dependencies['@nera-static/theme-blog'], '3.0.0')).toBe(true)
+        const theme = JSON.parse(fs.readFileSync(
+            path.join(ROOT, 'node_modules', '@nera-static', 'theme-blog', 'package.json'), 'utf-8'))
+        const peers = Object.entries(theme.peerDependencies)
+        expect(peers.length).toBeGreaterThan(0)
+        for (const [name, range] of peers) {
+            expect(range, name).toMatch(/^\^\d+\.\d+\.\d+$/)
+            expect(satisfies(pkg.dependencies[name], range.slice(1)), name).toBe(true)
+        }
         // plugin-page-pagination 2.4.0 labels its <nav>.
-        expect(atLeast('plugin-page-pagination', '2.4.0')).toBe(true)
+        expect(satisfies(pkg.dependencies['@nera-static/plugin-page-pagination'], '2.4.0')).toBe(true)
     })
 
     it('has no lifecycle scripts besides prepare', () => {

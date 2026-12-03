@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pagesDir = path.join(root, 'pages')
@@ -28,7 +29,6 @@ const folderOfKey = (key) => path.join(root, key.slice(FOLDER_PREFIX.length))
 const FIELD_KEYS = ['label', 'help', 'type', 'entries']
 
 const isDirectory = (dir) => fs.existsSync(dir) && fs.statSync(dir).isDirectory()
-const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 function markdownFiles(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

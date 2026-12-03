@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { satisfiesFloor } from '@nera-static/plugin-utils/guard'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8'))
@@ -53,22 +54,21 @@ describe('package.json starter contract', () => {
         expect(pkg.optionalDependencies).toBeUndefined()
     })
 
-    it('uses plugin-page-pagination 2.4.0 or later (its <nav> is labelled)', () => {
-        const [major, minor] = pkg.dependencies['@nera-static/plugin-page-pagination']
-            .slice(1).split('.').map(Number)
-        expect(major === 2 && minor >= 4).toBe(true)
-    })
-
     it('uses theme-blog 2.1 or later and the plugin floors its peer ranges require', () => {
         // theme-blog 2.0.0 ("Plain", the shared blog contract) peers on
         // plugin-tags ^3.4.1 and plugin-images ^1.0.3; 2.1.0 (the search
-        // styling) on plugin-search ^2.4.0.
-        const version = (name) => pkg.dependencies[`@nera-static/${name}`].slice(1).split('.').map(Number)
-        const atLeast = ([a, b, c], [x, y, z]) => a === x && (b > y || (b === y && c >= z))
-        expect(atLeast(version('theme-blog'), [2, 1, 0])).toBe(true)
-        expect(atLeast(version('plugin-tags'), [3, 4, 1])).toBe(true)
-        expect(atLeast(version('plugin-images'), [1, 0, 3])).toBe(true)
-        expect(atLeast(version('plugin-search'), [2, 4, 0])).toBe(true)
+        // styling) on plugin-search ^2.4.0. A caret range stays in the
+        // major of its floor.
+        const atLeast = (name, floor) => {
+            const version = pkg.dependencies[`@nera-static/${name}`].slice(1)
+            return version.split('.')[0] === floor.split('.')[0] && satisfiesFloor(version, floor)
+        }
+        expect(atLeast('theme-blog', '2.1.0')).toBe(true)
+        expect(atLeast('plugin-tags', '3.4.1')).toBe(true)
+        expect(atLeast('plugin-images', '1.0.3')).toBe(true)
+        expect(atLeast('plugin-search', '2.4.0')).toBe(true)
+        // plugin-page-pagination 2.4.0 labels its <nav>.
+        expect(atLeast('plugin-page-pagination', '2.4.0')).toBe(true)
     })
 
     it('has no lifecycle scripts besides prepare', () => {
@@ -78,7 +78,7 @@ describe('package.json starter contract', () => {
             'publish', 'postpublish',
         ]
         expect(Object.keys(pkg.scripts).filter((s) => lifecycle.includes(s))).toEqual([])
-        expect(Object.keys(pkg.scripts).sort()).toEqual(['lint', 'prepare', 'test'])
+        expect(Object.keys(pkg.scripts).sort()).toEqual(['lint', 'prepare', 'test', 'test:watch'])
         expect(pkg.scripts.prepare).toBe('husky')
     })
 
@@ -86,6 +86,11 @@ describe('package.json starter contract', () => {
         const existing = STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(root, e)))
         const shipped = pkg.files.filter((entry) => !entry.startsWith('!'))
         expect([...shipped].sort()).toEqual([...existing, 'CHANGELOG.md'].sort())
+    })
+
+    it('ends the README with First steps, the section nera new prints', () => {
+        const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf-8')
+        expect(readme.match(/^## .+$/gm).at(-1)).toBe('## First steps')
     })
 
     it('leaves out only the search index plugin-search writes into theme/assets/ on a local build', () => {

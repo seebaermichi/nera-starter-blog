@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { execFileSync } from 'child_process'
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -30,13 +30,13 @@ const CANONICAL = /<link href="https:\/\/example\.com\/[^"]*" rel="canonical">/g
 // finding fails the check; its legal paths reduced to the English pages.
 const STRICT_VALIDATE = `rules:
 ${[
-        'a11y-html-lang', 'a11y-title', 'a11y-h1', 'a11y-heading-skip', 'a11y-img-alt',
-        'a11y-form-label', 'a11y-link-name', 'a11y-main', 'a11y-skip-link', 'a11y-nav-name',
-        'a11y-duplicate-id', 'a11y-viewport-zoom', 'a11y-link-lang', 'a11y-target-blank',
-        'a11y-reduced-motion', 'privacy-third-party', 'privacy-consent-leak', 'privacy-insecure',
-        'privacy-storage', 'legal-imprint-link', 'legal-privacy-link', 'legal-outdated-law',
-        'seo-jsonld',
-    ].map((rule) => `    ${rule}: error`).join('\n')}
+    'a11y-html-lang', 'a11y-title', 'a11y-h1', 'a11y-heading-skip', 'a11y-img-alt',
+    'a11y-form-label', 'a11y-link-name', 'a11y-main', 'a11y-skip-link', 'a11y-nav-name',
+    'a11y-duplicate-id', 'a11y-viewport-zoom', 'a11y-link-lang', 'a11y-target-blank',
+    'a11y-reduced-motion', 'privacy-third-party', 'privacy-consent-leak', 'privacy-insecure',
+    'privacy-storage', 'legal-imprint-link', 'legal-privacy-link', 'legal-outdated-law',
+    'seo-jsonld',
+].map((rule) => `    ${rule}: error`).join('\n')}
 legal:
     imprint:
         en: /imprint.html
@@ -206,7 +206,9 @@ describe('nera new --starter <this repo>', () => {
         const sitemap = read(site, 'public/sitemap.xml')
         expect(sitemap).toContain('<loc>https://example.com/index.html</loc>')
         // The post's `updated`, not its `date` (plugin-sitemap >= 1.1.0).
-        expect(sitemap).toMatch(/<loc>https:\/\/example\.com\/posts\/tags\.html<\/loc>\s*<lastmod>2026-01-12<\/lastmod>/)
+        expect(sitemap).toMatch(
+            /<loc>https:\/\/example\.com\/posts\/tags\.html<\/loc>\s*<lastmod>2026-01-12<\/lastmod>/,
+        )
         expect(read(site, 'public/robots.txt')).toContain('Sitemap: https://example.com/sitemap.xml')
     })
 
@@ -247,12 +249,21 @@ describe('nera new --starter <this repo>', () => {
     it('fills the shared blog contract: latest post, series, highlight, author, facts', () => {
         const home = read(site, 'public/index.html')
         expect(home).toContain('<h2 class="post-list__title">Latest post</h2>')
-        expect(home).toMatch(/<section class="home-series">\s*<div>\s*<p>Series<\/p>\s*<h2>Start here<\/h2><a class="button" href="\/posts\/write-a-post\.html">Read more<\/a>/)
-        expect(home).toMatch(/<li><a href="\/posts\/write-a-post\.html">Write your first post<\/a><\/li>\s*<li><a href="\/posts\/series-and-facts\.html">/)
+        expect(home).toMatch(new RegExp([
+            '<section class="home-series">\\s*<div>\\s*<p>Series</p>\\s*<h2>Start here</h2>',
+            '<a class="button" href="/posts/write-a-post\\.html">Read more</a>',
+        ].join('')))
+        expect(home).toMatch(new RegExp([
+            '<li><a href="/posts/write-a-post\\.html">Write your first post</a></li>',
+            '\\s*<li><a href="/posts/series-and-facts\\.html">',
+        ].join('')))
         expect(home).toMatch(/<section class="home-highlight">\s*<h2>writing<\/h2>/)
         const highlight = home.split('<section class="home-highlight">')[1].split('</section>')[0]
         expect(highlight.match(/<li>/g)).toHaveLength(3)
-        expect(home).toMatch(/<section class="home-about"><span class="home-about__mark" aria-hidden="true">AE<\/span>\s*<div>\s*<p>About the author<\/p>\s*<h2>Ada Example<\/h2>/)
+        expect(home).toMatch(new RegExp([
+            '<section class="home-about"><span class="home-about__mark" aria-hidden="true">AE</span>',
+            '\\s*<div>\\s*<p>About the author</p>\\s*<h2>Ada Example</h2>',
+        ].join('')))
         expect(home).toContain('<div class="home-about__links"><a class="button" href="/about.html">Read more</a></div>')
         // The body's headings must not repeat a block's (the series is "Start here").
         const headings = [...home.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(([, text]) => text)

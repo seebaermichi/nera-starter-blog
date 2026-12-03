@@ -8,7 +8,7 @@
 A ready-to-edit blog for the [Nera](https://github.com/seebaermichi/nera)
 static site generator, on
 [`@nera-static/theme-blog`](https://www.npmjs.com/package/@nera-static/theme-blog)
-2.x and its look "Plain": black on white, one system sans-serif, dates, the
+3.x and its look "Plain": black on white, one system sans-serif, dates, the
 author line and a post's facts in a margin on the left. Four sample posts, two
 of them a series, tags with a page per tag, an archive by year, prev/next
 between posts, search, an Atom feed, a sitemap, structured data (a
@@ -57,11 +57,11 @@ sample pages stay in English.
   `facts` and `location`); Nera ignores it
 - `theme/views/partials/`: the theme's seams, filled with the plugins' output
   (`head-extra` carries the canonical links and the structured data,
-  `scripts-extra` loads `/js/search.js` on the search page only)
+  `scripts-extra` loads `/_nera/search.js`, where plugin-search puts its
+  script on every build, on the search page only)
 - `theme/views/pages/search.pug` and `theme/views/vendor/`: the search page
   and the plugins' published templates
-- `theme/assets/js/search.js` (plugin-search's script) and
-  `theme/assets/images/workbench.jpg`
+- `theme/assets/images/workbench.jpg`, the image of the post `tags.md`
 - plugins: tags, page-pagination, feed, sitemap, search, structured-data,
   canonical-links, code-blocks, navigation, images, social-media-links
 
@@ -105,6 +105,17 @@ Set the social links' label in `config/social-media-links.yaml`:
 ```yaml
 aria_label: Soziale Medien
 ```
+
+## Development
+
+```bash
+npx vitest run   # scaffolds sites from this repo and builds them with the real CLI
+npm run lint     # nera-stan: code, Pug and structure
+```
+
+The published templates in `theme/views/vendor/` are the installed plugins'
+own, unedited; a test fails when a plugin update changes one, until it is
+published again (`npx nera-<name> --force`).
 
 ## Requirements
 

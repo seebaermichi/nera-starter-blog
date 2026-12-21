@@ -53,8 +53,12 @@ describe('config/cms.yaml', () => {
         expect(source.split('\n')[0]).toBe('# Read by Nera Pro only; Nera ignores this file.')
     })
 
+    it('declares format version 1 first', () => {
+        expect(Object.keys(cms)).toEqual(['version', 'page_types'])
+        expect(cms.version).toBe(1)
+    })
+
     it('parses into a page_types map with fields for every page type', () => {
-        expect(Object.keys(cms)).toEqual(['page_types'])
         expect(pageTypes.length).toBeGreaterThan(0)
         for (const [key, pageType] of pageTypes) {
             expect(typeof pageType.label, `${key}.label`).toBe('string')

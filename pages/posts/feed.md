@@ -23,5 +23,6 @@ that points search engines to it.
 
 A feed and a sitemap need absolute addresses, so both are built from
 `origin` in `config/app.yaml`. Set it to your site's real address before
-you deploy; while it says `https://example.com`, every link in the feed
-points there.
+you deploy: while it says `https://example.com`, every link in the feed
+points there, and without `origin` neither file is written. Nera Pro sets
+it for you when you publish.

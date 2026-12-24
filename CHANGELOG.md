@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] - 2026-12-24
+
+### Fixed
+
+-   The sample home page and the post about the feed no longer tell you to replace `origin: https://example.com` as if the line were always there. A site made in Nera Pro has no `origin` until it is published, and Nera Pro sets it then.
+
 ## [1.5.1] - 2026-12-21
 
 ### Changed

@@ -14,9 +14,10 @@ listed below, the archive has all of them, and every tag has a page of its own.
 
 ## What to edit first
 
-1. **Your address:** replace `origin: https://example.com` in
-   `config/app.yaml` with your site's real address before you deploy. The
-   feed and the sitemap are built from it.
+1. **Your address:** `origin` in `config/app.yaml` has to be your site's
+   real address when you deploy. If it still says `https://example.com`,
+   replace it. The feed and the sitemap are built from it. Nera Pro sets it
+   for you when you publish.
 2. **The name:** `name` in `config/app.yaml`, shown in the header, the
    page titles and the feed.
 3. **The legal pages:** the [imprint](/imprint.html) and the
